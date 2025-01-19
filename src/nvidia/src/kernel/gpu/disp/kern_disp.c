@@ -582,6 +582,19 @@ kdispImportImpData_IMPL(KernelDisplay *pKernelDisplay)
 
     NV_ASSERT_OK_OR_RETURN(osTegraSocGetImpImportData(&params.tegraImpImportData));
 
+
+    // TODO: replace later with get dram info virtualization
+    params.tegraImpImportData.dram_type = 2;
+    params.tegraImpImportData.num_dram_channels = 8;
+
+    nv_printf(LEVEL_INFO, "\n\n");
+    nv_printf(LEVEL_INFO, "NVRM: %s, sizeof(params.tegraImpImportData):                %d\n", __FUNCTION__, sizeof(params.tegraImpImportData));
+    nv_printf(LEVEL_INFO, "NVRM: %s, params.tegraImpImportData.max_iso_bw_kbps):       %d\n", __FUNCTION__, params.tegraImpImportData.max_iso_bw_kbps);
+    nv_printf(LEVEL_INFO, "NVRM: %s, params.tegraImpImportData.dram_type):             %d\n", __FUNCTION__, params.tegraImpImportData.dram_type);
+    nv_printf(LEVEL_INFO, "NVRM: %s, params.tegraImpImportData.num_dram_channels):     %d\n", __FUNCTION__, params.tegraImpImportData.num_dram_channels);
+    nv_printf(LEVEL_INFO, "NVRM: %s, params.tegraImpImportData.num_dram_clk_entries):  %d\n", __FUNCTION__, params.tegraImpImportData.num_dram_clk_entries);
+
+
     NV_ASSERT_OK_OR_RETURN(pRmApi->Control(pRmApi, hClient, hSubdevice,
                            NV2080_CTRL_CMD_INTERNAL_DISPLAY_SET_IMP_INIT_INFO,
                            &params, sizeof(params)));

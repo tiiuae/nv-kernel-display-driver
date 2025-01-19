@@ -62,6 +62,14 @@ static NV_STATUS nv_dma_map_contig(
 )
 {
 #if defined(NV_DMA_MAP_PAGE_ATTRS_PRESENT) && defined(NV_DMA_ATTR_SKIP_CPU_SYNC_PRESENT)
+    
+
+    nv_printf(NV_DBG_MEMINFO, "NVRM: %s, dma_map->pages[0]:                  0x%016llX\n", __FUNCTION__, (NvU64)dma_map->pages[0]);
+    nv_printf(NV_DBG_MEMINFO, "NVRM: %s, dma_map->cache_type:                0x%016llX\n", __FUNCTION__, (NvU64)dma_map->cache_type);
+    nv_printf(NV_DBG_MEMINFO, "NVRM: %s, dma_map->contiguous:                0x%016llX\n", __FUNCTION__, (NvU64)dma_map->contiguous);
+    nv_printf(NV_DBG_MEMINFO, "NVRM: %s, dev_name(dma_map->dev:              %s\n", __FUNCTION__, dev_name(dma_map->dev));
+    nv_printf(NV_DBG_MEMINFO, "NVRM: %s, dma_map->page_count * PAGE_SIZE:    0x%016llX\n", __FUNCTION__, (NvU64)dma_map->page_count * PAGE_SIZE);
+    
     *va = dma_map_page_attrs(dma_map->dev, dma_map->pages[0], 0,
                              dma_map->page_count * PAGE_SIZE,
                              DMA_BIDIRECTIONAL,
@@ -652,6 +660,15 @@ NV_STATUS NV_API_CALL nv_dma_map_alloc
     struct page **pages = NULL;
     NvU32 cache_type = NV_MEMORY_CACHED;
     NvU64 pages_size = sizeof(struct page *) * (contig ? 1 : page_count);
+
+    nv_printf(NV_DBG_MEMINFO, "\n\nNVRM: VM: %s, d: %d\n", __FUNCTION__, __LINE__);
+    nv_printf(NV_DBG_MEMINFO, "NVRM: %s, priv:                 0x%016llX\n", __FUNCTION__, (NvU64)priv);
+    nv_printf(NV_DBG_MEMINFO, "NVRM: %s, *priv:                0x%016llX\n", __FUNCTION__, (NvU64)*priv);
+    nv_printf(NV_DBG_MEMINFO, "NVRM: %s, *va_array:            0x%016llX\n", __FUNCTION__, (NvU64)*va_array);
+    nv_printf(NV_DBG_MEMINFO, "NVRM: %s, at:                   0x%016llX\n", __FUNCTION__, (NvU64)at);
+    nv_printf(NV_DBG_MEMINFO, "NVRM: %s, at->flags.user:       0x%016llX\n", __FUNCTION__, (NvU64)at->flags.user);
+    nv_printf(NV_DBG_MEMINFO, "NVRM: %s, at->flags.physical:   0x%016llX\n", __FUNCTION__, (NvU64)at->flags.physical);
+    nv_printf(NV_DBG_MEMINFO, "NVRM: %s, contig:               0x%016llX\n", __FUNCTION__, (NvU64)contig);
 
     /* If we have an imported SGT, just use that directly. */
     if (at && at->import_sgt)

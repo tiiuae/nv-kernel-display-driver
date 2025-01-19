@@ -20,6 +20,7 @@
  * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
  * DEALINGS IN THE SOFTWARE.
  */
+#define NV_DISPLAY_IN_VM    1
 
 #define  __NO_VERSION__
 
@@ -772,7 +773,7 @@ NV_STATUS NV_API_CALL os_get_current_thread(NvU64 *threadId)
 /*******************************************************************************/
 
 // The current debug display level (default to maximum debug level)
-NvU32 cur_debuglevel = 0xffffffff;
+NvU32 cur_debuglevel = 1;
 
 /*
  * The binary core of RM (nv-kernel.o) calls both out_string, and nv_printf.
@@ -796,7 +797,7 @@ int NV_API_CALL nv_printf(NvU32 debuglevel, const char *printf_format, ...)
     // avoiding a problem with kernel stack size.
     static char buff[NV_PRINT_LOCAL_BUFF_LEN_MAX];
 
-    if (debuglevel >= ((cur_debuglevel >> 4) & 0x3))
+    if (1)
     {
         size_t length;
 
@@ -916,7 +917,12 @@ static NvBool NV_API_CALL xen_support_fully_virtualized_kernel(void)
 #if defined(NV_XEN_SUPPORT_FULLY_VIRTUALIZED_KERNEL)
     return (os_is_vgx_hyper());
 #endif
+
+#if NV_DISPLAY_IN_VM        
+    return (os_is_vgx_hyper());
+#else
     return NV_FALSE;
+#endif
 }
 
 void* NV_API_CALL os_map_kernel_space(
@@ -966,6 +972,9 @@ void* NV_API_CALL os_map_kernel_space(
                 "NVRM: os_map_kernel_space: unsupported mode!\n");
             return NULL;
     }
+
+    //printk(KERN_EMERG "NVRM: %s, mapped: 0x%010llX to 0x%010llX, s: 0x%010llX, m: %d\n", __func__, 
+    //    (u64)start, (u64)vaddr, (u64)size_bytes, mode);
 
     return vaddr;
 }
@@ -1363,7 +1372,13 @@ NvBool NV_API_CALL os_is_xen_dom0(void)
 #if defined(NV_DOM0_KERNEL_PRESENT)
     return NV_TRUE;
 #else
+    
+#if NV_DISPLAY_IN_VM        
+    return NV_TRUE;
+#else
     return NV_FALSE;
+#endif
+
 #endif
 }
 
@@ -1372,7 +1387,11 @@ NvBool NV_API_CALL os_is_vgx_hyper(void)
 #if defined(NV_VGX_HYPER)
     return NV_TRUE;
 #else
+#if NV_DISPLAY_IN_VM        
+    return NV_TRUE;
+#else
     return NV_FALSE;
+#endif
 #endif
 }
 

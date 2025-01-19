@@ -25,6 +25,8 @@
 #include "nv.h"
 #include "nv-linux.h"
 
+#define NV_DISPLAY_IN_VM    1
+
 static inline void nv_set_contig_memory_uc(nvidia_pte_t *page_ptr, NvU32 num_pages)
 {
 #if defined(NV_SET_MEMORY_UC_PRESENT)
@@ -310,10 +312,25 @@ static NV_STATUS nv_alloc_coherent_pages(
 
     gfp_mask = nv_compute_gfp_mask(nv, at);
 
-    virt_addr = (unsigned long)dma_alloc_coherent(dev,
-                                                  at->num_pages * PAGE_SIZE,
-                                                  &bus_addr,
-                                                  gfp_mask);
+    gfp_mask = GFP_KERNEL | __GFP_ZERO | GFP_DMA;
+
+    if(at->num_pages == 1){
+        nv_printf(NV_DBG_MEMINFO, "NVRM: VM: %s, at->num_pages:  0x%016llX, allocating 2\n", __FUNCTION__, (NvU64)(at->num_pages * PAGE_SIZE));
+        virt_addr = (unsigned long)dma_alloc_coherent(dev,
+                                                2 * PAGE_SIZE,
+                                                &bus_addr,
+                                                gfp_mask);
+    }
+    else{
+        virt_addr = (unsigned long)dma_alloc_coherent(dev,
+                                                at->num_pages * PAGE_SIZE,
+                                                &bus_addr,
+                                                gfp_mask);
+    }
+
+    nv_printf(NV_DBG_MEMINFO, "NVRM: VM: %s, bus_addr:                   0x%016llX\n", __FUNCTION__, (NvU64)bus_addr);
+    nv_printf(NV_DBG_MEMINFO, "NVRM: VM: %s, virt_addr:                  0x%016llX\n", __FUNCTION__, (NvU64)virt_addr);
+    
     if (!virt_addr)
     {
         nv_printf(NV_DBG_MEMINFO,
@@ -326,9 +343,21 @@ static NV_STATUS nv_alloc_coherent_pages(
         page_ptr = at->page_table[i];
 
         page_ptr->virt_addr = virt_addr + i * PAGE_SIZE;
+#if NV_DISPLAY_IN_VM        
+        page_ptr->phys_addr = bus_addr + i * PAGE_SIZE;
+#else
         page_ptr->phys_addr = virt_to_phys((void *)page_ptr->virt_addr);
+#endif
         page_ptr->dma_addr  = bus_addr + i * PAGE_SIZE;
+        nv_printf(NV_DBG_MEMINFO, "NVRM: VM: %s, bus_addr:               0x%016llX\n", __FUNCTION__, (NvU64)bus_addr);
+        nv_printf(NV_DBG_MEMINFO, "NVRM: VM: %s, page_ptr->dma_addr[%d]: 0x%016llX\n", __FUNCTION__, i, (NvU64)page_ptr->dma_addr);
+
     }
+    i = 0;
+    nv_printf(NV_DBG_MEMINFO, "NVRM: VM: %s, at->page_table[i]->virt_addr[%d]:     0x%016llX\n", __FUNCTION__, i, (NvU64)at->page_table[i]->virt_addr);
+    nv_printf(NV_DBG_MEMINFO, "NVRM: VM: %s, at->page_table[i]->phys_addr[%d]:     0x%016llX\n", __FUNCTION__, i, (NvU64)at->page_table[i]->phys_addr);
+    nv_printf(NV_DBG_MEMINFO, "NVRM: VM: %s, at->page_table[i]->dma_addr[%d]:      0x%016llX\n", __FUNCTION__, i, (NvU64)at->page_table[i]->dma_addr);
+    nv_printf(NV_DBG_MEMINFO, "NVRM: VM: %s, bus_addr:                             0x%016llX\n", __FUNCTION__, (NvU64)bus_addr);
 
     if (at->cache_type != NV_MEMORY_CACHED)
     {
@@ -338,6 +367,11 @@ static NV_STATUS nv_alloc_coherent_pages(
     }
 
     at->flags.coherent = NV_TRUE;
+
+#if NV_DISPLAY_IN_VM        
+        at->flags.physical = NV_TRUE;
+#endif
+    
     return NV_OK;
 }
 
@@ -441,6 +475,10 @@ NV_STATUS nv_alloc_contig_pages(
     }
 
     at->flags.coherent = NV_FALSE;
+
+#if NV_DISPLAY_IN_VM        
+        at->flags.physical = NV_TRUE;
+#endif
 
     return NV_OK;
 
