@@ -20,6 +20,7 @@
  * DEALINGS IN THE SOFTWARE.
  */
 
+#include <linux/version.h>
 #include "nvidia-drm-conftest.h" /* NV_DRM_ATOMIC_MODESET_AVAILABLE */
 
 #if defined(NV_DRM_ATOMIC_MODESET_AVAILABLE)
@@ -242,6 +243,9 @@ fail:
 struct drm_framebuffer *nv_drm_framebuffer_create(
     struct drm_device *dev,
     struct drm_file *file,
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 11, 0)
+    const struct drm_format_info *format_info,
+#endif
     const struct drm_mode_fb_cmd2 *cmd)
 {
     struct nv_drm_device *nv_dev = to_nv_device(dev);
@@ -286,10 +290,20 @@ struct drm_framebuffer *nv_drm_framebuffer_create(
 
     /* Fill out framebuffer metadata from the userspace fb creation request */
 
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 11, 0)
+    /* In kernel 6.11+, format_info is passed to our function and to drm_helper_mode_fill_fb_struct */
+    drm_helper_mode_fill_fb_struct(
+        dev,
+        &nv_fb->base,
+        format_info,
+        cmd);
+#else
+    /* In older kernels, drm_helper_mode_fill_fb_struct doesn't take format_info parameter */
     drm_helper_mode_fill_fb_struct(
         dev,
         &nv_fb->base,
         cmd);
+#endif
 
     /*
      * Finish up FB initialization by creating the backing NVKMS surface and

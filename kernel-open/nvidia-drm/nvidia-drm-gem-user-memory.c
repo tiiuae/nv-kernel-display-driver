@@ -33,7 +33,6 @@
 #include "linux/dma-buf.h"
 #include "linux/mm.h"
 #include "nv-mm.h"
-#include "linux/pfn_t.h"
 
 #if defined(NV_BSD)
 #include <vm/vm_pageout.h>
@@ -111,7 +110,7 @@ static vm_fault_t __nv_vm_insert_mixed_helper(
 {
     int ret;
 
-    ret = vm_insert_mixed(vma, address, pfn_to_pfn_t(pfn));
+    ret = vm_insert_mixed(vma, address, pfn);
 
     switch (ret) {
         case 0:
@@ -148,7 +147,7 @@ static vm_fault_t __nv_drm_gem_user_memory_handle_vma_fault(
 #if !defined(NV_LINUX)
     return vmf_insert_pfn(vma, address, pfn);
 #elif defined(NV_VMF_INSERT_MIXED_PRESENT)
-    return vmf_insert_mixed(vma, address, pfn_to_pfn_t(pfn));
+    return vmf_insert_mixed(vma, address, pfn);
 #else
     return __nv_vm_insert_mixed_helper(vma, address, pfn);
 #endif
